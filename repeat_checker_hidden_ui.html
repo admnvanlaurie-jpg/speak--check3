@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentence Repeat Checker</title>
+  <style>
+    :root{
+      --bg:#eef0f4;
+      --card:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --line:#d7dbe3;
+      --primary:#3b63e6;
+      --secondary:#4b5563;
+      --warn:#b56a24;
+      --status-bg:#eef5ff;
+      --status-line:#b7ccff;
+      --correct-bg:#dcfce7;
+      --correct-line:#86efac;
+      --correct-text:#166534;
+      --missing-bg:#fee2e2;
+      --missing-line:#fca5a5;
+      --missing-text:#991b1b;
+      --extra-bg:#ffedd5;
+      --extra-line:#fdba74;
+      --extra-text:#9a3412;
+      --plain-bg:#e5e7eb;
+      --plain-text:#374151;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",Arial,sans-serif;
+      padding:40px 28px;
+    }
+    .wrap{max-width:860px;margin:0 auto}
+    .card{
+      background:var(--card);
+      border-radius:22px;
+      padding:22px 20px;
+      margin-bottom:18px;
+      box-shadow:0 1px 0 rgba(0,0,0,.02);
+    }
+    h1{
+      margin:0 0 10px;
+      font-size:30px;
+      line-height:1.2;
+      font-weight:800;
+    }
+    h2{
+      margin:0 0 16px;
+      font-size:18px;
+      line-height:1.2;
+      font-weight:800;
+    }
+    .desc{
+      color:var(--muted);
+      font-size:14px;
+      line-height:1.8;
+    }
+    .btns{display:flex;gap:10px;flex-wrap:wrap}
+    button{
+      border:none;
+      border-radius:14px;
+      padding:14px 18px;
+      font-size:15px;
+      font-weight:700;
+      cursor:pointer;
+      color:#fff;
+      background:var(--primary);
+    }
+    button.choice{
+      min-width:72px;
+      font-size:17px;
+      padding:14px 0;
+    }
+    button.secondary{background:var(--secondary)}
+    button.warn{background:var(--warn)}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    .active{
+      outline:3px solid rgba(59,99,230,.22);
+      box-shadow:0 0 0 2px #ffffff inset;
+    }
+    .display-box,.status-box,.result-box{
+      margin-top:14px;
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:18px;
+      background:#fafbfc;
+      min-height:88px;
+    }
+    .display-box{
+      font-size:17px;
+      line-height:1.7;
+      color:#4b5563;
+      display:flex;
+      align-items:center;
+    }
+    .status-box{
+      min-height:auto;
+      padding:12px 14px;
+      background:var(--status-bg);
+      border-color:var(--status-line);
+      color:var(--primary);
+      font-size:15px;
+    }
+    .score{
+      font-size:58px;
+      line-height:1;
+      font-weight:800;
+      color:var(--primary);
+      margin:2px 0 6px;
+    }
+    .legend{
+      color:var(--muted);
+      font-size:14px;
+      margin-bottom:14px;
+    }
+    .subhead{
+      margin:14px 0 8px;
+      font-size:16px;
+      font-weight:700;
+    }
+    .token-wrap{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:flex-start;
+    }
+    .tok{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-height:50px;
+      padding:0 16px;
+      border-radius:999px;
+      border:1px solid transparent;
+      font-size:18px;
+      line-height:1;
+      background:var(--plain-bg);
+      color:var(--plain-text);
+    }
+    .correct{
+      background:var(--correct-bg);
+      border-color:var(--correct-line);
+      color:var(--correct-text);
+    }
+    .missing{
+      background:var(--missing-bg);
+      border-color:var(--missing-line);
+      color:var(--missing-text);
+    }
+    .extra{
+      background:var(--extra-bg);
+      border-color:var(--extra-line);
+      color:var(--extra-text);
+    }
+    .plain{
+      background:var(--plain-bg);
+      color:var(--plain-text);
+    }
+    @media (max-width:700px){
+      body{padding:20px 14px}
+      h1{font-size:26px}
+      .score{font-size:48px}
+      .tok{font-size:16px; min-height:46px; padding:0 14px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Sentence Repeat Checker</h1>
+      <div class="desc">
+        学生先选择第 1 句或第 2 句，然后对着麦克风复述课堂上播放的句子。网页会显示正确率，并标出漏掉的词和多说/错说的词。<br>
+        建议用 Chrome 或 Safari 打开。
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1. 选择句子</h2>
+      <div class="btns">
+        <button id="btn1" class="choice" onclick="selectSentence(1)">1</button>
+        <button id="btn2" class="choice" onclick="selectSentence(2)">2</button>
+      </div>
+      <div id="selectedBox" class="display-box">已选择句子后，此处不显示原句。请听老师播放并复述。</div>
+    </div>
+
+    <div class="card">
+      <h2>2. 开始语音输入</h2>
+      <div class="btns">
+        <button id="startBtn">开始录音</button>
+        <button id="stopBtn" class="secondary" disabled>停止</button>
+        <button id="clearBtn" class="warn">清空结果</button>
+      </div>
+      <div id="status" class="status-box">等待开始。</div>
+    </div>
+
+    <div class="card">
+      <h2>3. 检测结果</h2>
+      <div id="scorePct" class="score">0%</div>
+      <div class="legend">绿色 = 正确；红色 = 漏词；橙色 = 多说/错说</div>
+
+      <div class="subhead">原句对照</div>
+      <div class="result-box">
+        <div id="alignedTarget" class="token-wrap"></div>
+      </div>
+
+      <div class="subhead">学生识别结果</div>
+      <div class="result-box">
+        <div id="heardText" class="token-wrap"></div>
+      </div>
+
+      <div class="subhead">漏掉的词</div>
+      <div class="result-box">
+        <div id="missingWords" class="token-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const sentences = {
+    1: "Insert the tray and bake until the cookie edges are golden.",
+    2: "Pour yourself a glass of milk and enjoy the cookies fresh out of the oven."
+  };
+
+  let selected = "";
+  let recognition = null;
+  let finalTranscript = "";
+
+  const selectedBox = document.getElementById("selectedBox");
+  const statusBox = document.getElementById("status");
+  const scorePct = document.getElementById("scorePct");
+  const alignedTarget = document.getElementById("alignedTarget");
+  const heardText = document.getElementById("heardText");
+  const missingWords = document.getElementById("missingWords");
+  const startBtn = document.getElementById("startBtn");
+  const stopBtn = document.getElementById("stopBtn");
+  const clearBtn = document.getElementById("clearBtn");
+
+  function selectSentence(num){
+    selected = sentences[num];
+    document.getElementById("btn1").classList.remove("active");
+    document.getElementById("btn2").classList.remove("active");
+    document.getElementById("btn" + num).classList.add("active");
+    selectedBox.textContent = "已选择句子 " + num + "。原句隐藏，请听老师播放并复述。";
+    resetResultOnly();
+  }
+
+  function normalize(text){
+    return text.toLowerCase()
+      .replace(/[\\.,!?;:()\\[\\]\"“”‘’]/g, "")
+      .replace(/\\s+/g, " ")
+      .trim();
+  }
+
+  function tokenize(text){
+    const norm = normalize(text);
+    return norm ? norm.split(" ") : [];
+  }
+
+  function lcsAlign(a, b){
+    const m = a.length, n = b.length;
+    const dp = Array.from({length:m+1}, () => Array(n+1).fill(0));
+    for(let i=1;i<=m;i++){
+      for(let j=1;j<=n;j++){
+        if(a[i-1] === b[j-1]) dp[i][j] = dp[i-1][j-1] + 1;
+        else dp[i][j] = Math.max(dp[i-1][j], dp[i][j-1]);
+      }
+    }
+    const matches = [];
+    let i = m, j = n;
+    while(i>0 && j>0){
+      if(a[i-1] === b[j-1]){
+        matches.push([i-1, j-1]);
+        i--; j--;
+      }else if(dp[i-1][j] >= dp[i][j-1]){
+        i--;
+      }else{
+        j--;
+      }
+    }
+    matches.reverse();
+    return {
+      matchedA: new Set(matches.map(x => x[0])),
+      matchedB: new Set(matches.map(x => x[1])),
+      correct: matches.length
+    };
+  }
+
+  function renderTokens(container, items, cls){
+    container.innerHTML = "";
+    if(!items.length){
+      const span = document.createElement("span");
+      span.className = "tok plain";
+      span.textContent = "无";
+      container.appendChild(span);
+      return;
+    }
+    items.forEach(item => {
+      const span = document.createElement("span");
+      span.className = "tok " + cls;
+      span.textContent = item;
+      container.appendChild(span);
+    });
+  }
+
+  function render(targetTokens, heardTokens, result){
+    alignedTarget.innerHTML = "";
+    heardText.innerHTML = "";
+    missingWords.innerHTML = "";
+
+    if(!targetTokens.length){
+      renderTokens(alignedTarget, ["请选择句子"], "plain");
+      renderTokens(heardText, ["暂无识别结果"], "plain");
+      renderTokens(missingWords, ["无"], "plain");
+      return;
+    }
+
+    const missing = [];
+
+    targetTokens.forEach((tok, idx) => {
+      const span = document.createElement("span");
+      const ok = result.matchedA.has(idx);
+      span.className = "tok " + (ok ? "correct" : "missing");
+      span.textContent = tok;
+      alignedTarget.appendChild(span);
+      if(!ok) missing.push(tok);
+    });
+
+    if(!heardTokens.length){
+      renderTokens(heardText, ["暂无识别结果"], "plain");
+    }else{
+      heardTokens.forEach((tok, idx) => {
+        const span = document.createElement("span");
+        span.className = "tok " + (result.matchedB.has(idx) ? "correct" : "extra");
+        span.textContent = tok;
+        heardText.appendChild(span);
+      });
+    }
+
+    if(!missing.length){
+      renderTokens(missingWords, ["无"], "plain");
+    }else{
+      renderTokens(missingWords, missing, "missing");
+    }
+  }
+
+  function evaluateTranscript(transcript){
+    const targetTokens = tokenize(selected);
+    const heardTokens = tokenize(transcript);
+    const result = lcsAlign(targetTokens, heardTokens);
+    const pct = targetTokens.length ? Math.round(result.correct / targetTokens.length * 100) : 0;
+    scorePct.textContent = pct + "%";
+    render(targetTokens, heardTokens, result);
+  }
+
+  function resetResultOnly(){
+    finalTranscript = "";
+    scorePct.textContent = "0%";
+    render(tokenize(selected), [], { matchedA:new Set(), matchedB:new Set(), correct:0 });
+    statusBox.textContent = "等待开始。";
+  }
+
+  function setupRecognition(){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SR){
+      alert("当前浏览器不支持语音识别，请使用 Chrome 或 Safari。");
+      return null;
+    }
+    const rec = new SR();
+    rec.lang = "en-US";
+    rec.continuous = false;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
+    rec.onstart = () => {
+      statusBox.textContent = "正在录音，请开始复述……";
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      finalTranscript = "";
+    };
+
+    rec.onresult = (event) => {
+      let interim = "";
+      for(let i = event.resultIndex; i < event.results.length; i++){
+        const text = event.results[i][0].transcript;
+        if(event.results[i].isFinal) finalTranscript += text + " ";
+        else interim += text;
+      }
+      const combined = (finalTranscript + interim).trim();
+      statusBox.textContent = combined ? ("识别中：" + combined) : "识别中……";
+      evaluateTranscript(combined);
+    };
+
+    rec.onerror = (event) => {
+      statusBox.textContent = "识别出错：" + event.error;
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+    };
+
+    rec.onend = () => {
+      statusBox.textContent = finalTranscript.trim()
+        ? "识别结束。"
+        : "识别结束，但没有检测到清晰语音。";
+      evaluateTranscript(finalTranscript.trim());
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+    };
+
+    return rec;
+  }
+
+  startBtn.addEventListener("click", () => {
+    if(!selected){
+      alert("请先选择句子 1 或 2。");
+      return;
+    }
+    if(!recognition) recognition = setupRecognition();
+    if(recognition){
+      try{
+        recognition.start();
+      }catch(e){
+        statusBox.textContent = "请稍等一秒后再重新开始。";
+      }
+    }
+  });
+
+  stopBtn.addEventListener("click", () => {
+    if(recognition) recognition.stop();
+  });
+
+  clearBtn.addEventListener("click", resetResultOnly);
+
+  resetResultOnly();
+</script>
+</body>
+</html>
